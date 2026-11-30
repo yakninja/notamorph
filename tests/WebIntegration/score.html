@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notamorph · Score player</title>
+<style>
+:root {color-scheme:dark;font:1.1rem/1.5 system-ui;background:#10262c;color:#eef8f5}
+main {max-width:28rem;margin:18vh auto;padding:1.5rem} h1 {font:3.5rem Georgia,serif;margin:.25em 0}
+button,select {font:inherit;padding:.4em .7em} output {display:block;margin-top:1rem;color:#a6cfc8}
+canvas {position:absolute;width:1px;height:1px}
+</style>
+<main>
+<h1>Score player</h1>
+<p><label>Score <select id="score"><option value="unseen">The Unseen · 53 seconds</option><option value="undertow">Undertow · 8 seconds</option><option value="night-drive">Night Drive · 8 seconds</option></select></label></p>
+<label>Sample rate <select id="rate"><option>48000</option><option>44100</option></select> Hz</label>
+<p><button id="play" disabled>Play</button> <button id="stop" disabled>Stop</button></p>
+<output id="status" role="status">Loading player…</output>
+</main>
+<canvas id="canvas" width="1" height="1" aria-hidden="true"></canvas>
+<script src="Build/Web.loader.js"></script>
+<script>
+const statusText = document.querySelector("#status");
+const play = document.querySelector("#play"), stop = document.querySelector("#stop");
+const score = document.querySelector("#score"), rate = document.querySelector("#rate");
+function idle(message) { score.disabled = rate.disabled = false; statusText.value = message; play.disabled = false; stop.disabled = true; }
+createUnityInstance(document.querySelector("canvas"), {
+    dataUrl:"Build/Web.data", frameworkUrl:"Build/Web.framework.js", codeUrl:"Build/Web.wasm",
+    streamingAssetsUrl:"StreamingAssets", companyName:"Notamorph", productName:"Notamorph", productVersion:"0.1",
+    print(message) {
+        console.log(message);
+        if (message.startsWith("NOTAMORPH_SCORE_FINISHED")) idle("Finished");
+    },
+    printErr(message) { console.error(message); statusText.value = message; }
+}).then(player => {
+    idle("Ready");
+    play.onclick = () => {
+        play.disabled = score.disabled = rate.disabled = true; stop.disabled = false; statusText.value = "Playing";
+        player.SendMessage("ScoreDemo",score.value === "unseen" ? "PlayTheUnseen" : score.value === "night-drive" ? "PlayNightDrive" : "PlayDemo",rate.value);
+    };
+    stop.onclick = () => { player.SendMessage("ScoreDemo","StopDemo"); idle("Stopped"); };
+}).catch(error => { statusText.value = String(error); });
+</script>
+</html>

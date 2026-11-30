@@ -1,0 +1,6 @@
+// Night Drive — four cycles through a D Dorian square-wave riff.
+setcpm(30)
+lead: n("0 2 4 6 4 2 3 1").scale("d3:dorian").s("square")
+  .legato(0.62).velocity(0.7).lpf(850).lpenv(1.2).lpd(0.12).phaser(0.3).gain(0.15)
+backbeat: s("cp").struct("f t f t").room(0.15).roomsize(0.35).gain(0.22)
+ticks: s("perc").euclid(3,8,1).degradeBy(0.12).bpf(2400).bpq(0.8).pan(0.7).gain(0.22)

@@ -1,0 +1,507 @@
+[
+  {
+    "queries": [
+      {
+        "events": [
+          {
+            "duration": "1/8",
+            "gain": 0.12,
+            "note": null,
+            "onset": "0",
+            "partEnd": "1/8",
+            "partStart": "0",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.12,
+            "note": null,
+            "onset": "1/8",
+            "partEnd": "1/4",
+            "partStart": "1/8",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "1/4",
+            "partEnd": "3/8",
+            "partStart": "1/4",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "3/8",
+            "partEnd": "1/2",
+            "partStart": "3/8",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.06,
+            "note": null,
+            "onset": "1/2",
+            "partEnd": "5/8",
+            "partStart": "1/2",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.06,
+            "note": null,
+            "onset": "5/8",
+            "partEnd": "3/4",
+            "partStart": "5/8",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "3/4",
+            "partEnd": "7/8",
+            "partStart": "3/4",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "7/8",
+            "partEnd": "1",
+            "partStart": "7/8",
+            "sound": "hh"
+          }
+        ],
+        "from": 0,
+        "to": 1
+      },
+      {
+        "events": [
+          {
+            "duration": "1/8",
+            "gain": 0.12,
+            "note": null,
+            "onset": "0",
+            "partEnd": "1/8",
+            "partStart": "0",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.12,
+            "note": null,
+            "onset": "1/8",
+            "partEnd": "3/16",
+            "partStart": "1/8",
+            "sound": "hh"
+          }
+        ],
+        "from": 0,
+        "to": 0.1875
+      },
+      {
+        "events": [
+          {
+            "duration": "1/8",
+            "gain": 0.12,
+            "note": null,
+            "onset": "1/8",
+            "partEnd": "1/4",
+            "partStart": "3/16",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "1/4",
+            "partEnd": "3/8",
+            "partStart": "1/4",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "3/8",
+            "partEnd": "1/2",
+            "partStart": "3/8",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.06,
+            "note": null,
+            "onset": "1/2",
+            "partEnd": "5/8",
+            "partStart": "1/2",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.06,
+            "note": null,
+            "onset": "5/8",
+            "partEnd": "3/4",
+            "partStart": "5/8",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "3/4",
+            "partEnd": "7/8",
+            "partStart": "3/4",
+            "sound": "hh"
+          },
+          {
+            "duration": "1/8",
+            "gain": 0.03,
+            "note": null,
+            "onset": "7/8",
+            "partEnd": "1",
+            "partStart": "7/8",
+            "sound": "hh"
+          }
+        ],
+        "from": 0.1875,
+        "to": 1
+      }
+    ],
+    "source": "s(\"hh*8\").gain(\"0.12 0.03 0.06 0.03\")"
+  },
+  {
+    "queries": [
+      {
+        "events": [
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "0",
+            "partEnd": "1",
+            "partStart": "0",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "0",
+            "partEnd": "2",
+            "partStart": "1",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "0",
+            "partEnd": "1",
+            "partStart": "0",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "0",
+            "partEnd": "2",
+            "partStart": "1",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "2",
+            "partEnd": "3",
+            "partStart": "2",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "2",
+            "partEnd": "4",
+            "partStart": "3",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "ab2",
+            "onset": "2",
+            "partEnd": "3",
+            "partStart": "2",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "ab2",
+            "onset": "2",
+            "partEnd": "4",
+            "partStart": "3",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "c2",
+            "onset": "4",
+            "partEnd": "5",
+            "partStart": "4",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "c2",
+            "onset": "4",
+            "partEnd": "6",
+            "partStart": "5",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "db2",
+            "onset": "4",
+            "partEnd": "5",
+            "partStart": "4",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "db2",
+            "onset": "4",
+            "partEnd": "6",
+            "partStart": "5",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "6",
+            "partEnd": "7",
+            "partStart": "6",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "6",
+            "partEnd": "8",
+            "partStart": "7",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "6",
+            "partEnd": "7",
+            "partStart": "6",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "6",
+            "partEnd": "8",
+            "partStart": "7",
+            "sound": "sawtooth"
+          }
+        ],
+        "from": 0,
+        "to": 8
+      },
+      {
+        "events": [
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "0",
+            "partEnd": "1",
+            "partStart": "0",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "0",
+            "partEnd": "2",
+            "partStart": "1",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "0",
+            "partEnd": "1",
+            "partStart": "0",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "0",
+            "partEnd": "2",
+            "partStart": "1",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "2",
+            "partEnd": "5/2",
+            "partStart": "2",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "ab2",
+            "onset": "2",
+            "partEnd": "5/2",
+            "partStart": "2",
+            "sound": "sawtooth"
+          }
+        ],
+        "from": 0,
+        "to": 2.5
+      },
+      {
+        "events": [
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "2",
+            "partEnd": "3",
+            "partStart": "5/2",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "2",
+            "partEnd": "4",
+            "partStart": "3",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "ab2",
+            "onset": "2",
+            "partEnd": "3",
+            "partStart": "5/2",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "ab2",
+            "onset": "2",
+            "partEnd": "4",
+            "partStart": "3",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "c2",
+            "onset": "4",
+            "partEnd": "5",
+            "partStart": "4",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "c2",
+            "onset": "4",
+            "partEnd": "6",
+            "partStart": "5",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "db2",
+            "onset": "4",
+            "partEnd": "5",
+            "partStart": "4",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "db2",
+            "onset": "4",
+            "partEnd": "6",
+            "partStart": "5",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "6",
+            "partEnd": "7",
+            "partStart": "6",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "d2",
+            "onset": "6",
+            "partEnd": "8",
+            "partStart": "7",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "6",
+            "partEnd": "7",
+            "partStart": "6",
+            "sound": "sawtooth"
+          },
+          {
+            "duration": "2",
+            "gain": 0.13,
+            "note": "eb2",
+            "onset": "6",
+            "partEnd": "8",
+            "partStart": "7",
+            "sound": "sawtooth"
+          }
+        ],
+        "from": 2.5,
+        "to": 8
+      }
+    ],
+    "source": "note(\"<[d2,eb2] [d2,ab2] [c2,db2] [d2,eb2]>/2\").s(\"sawtooth\").gain(0.13)"
+  }
+]

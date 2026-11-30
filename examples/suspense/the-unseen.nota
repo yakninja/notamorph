@@ -1,0 +1,50 @@
+// THE UNSEEN — Dark Cinematic Suspense — 72 BPM
+setcpm(72/4)
+
+// HEARTBEAT
+$: s("[bd bd ~ ~] ~ ~ ~")
+  .lpf(110).gain(0.85).room(0.3)
+
+// SUB DRONE
+$: note("<d1 d1 eb1 d1>")
+  .s("sine").attack(1.5).release(3)
+  .gain(sine.range(0.2,0.55).slow(8))
+
+// DARK TEXTURE
+$: note("<[d2,eb2] [d2,ab2] [c2,db2] [d2,eb2]>/2")
+  .s("sawtooth").attack(2).release(4)
+  .lpf(sine.range(100,650).slow(8)).lpq(4)
+  .room(0.85).gain(0.13)
+
+// TENSION
+$: note("d3 eb3 ~ ab3")
+  .s("triangle").attack(0.3).release(1.5)
+  .delay(0.6).delaytime(0.42).delayfeedback(0.65)
+  .room(0.9).pan(sine.slow(3)).gain(0.16)
+
+// CLOCK
+$: s("hh*8").hpf(8000).decay(0.03).sustain(0)
+  .gain("0.12 0.03 0.06 0.03")
+  .pan(sine.range(0.2,0.8).slow(4))
+
+// PIANO
+$: note("<d4 ~ eb4 ~ ab3 ~ db4 ~>")
+  .s("piano").release(3).room(0.9)
+  .delay(0.5).delayfeedback(0.6).gain(0.25)
+
+// BREATH
+$: s("pink").attack(2).release(4)
+  .lpf(sine.range(200,1200).slow(8)).hpf(150)
+  .room(0.9).gain(sine.range(0.01,0.12).slow(4))
+
+// METALLIC ECHO
+$: note("<d6 ~ eb6 ~ ~ ab5 ~ ~>")
+  .s("sine").attack(0.001).decay(0.2).sustain(0).release(2)
+  .delay(0.7).delaytime(0.6).delayfeedback(0.75)
+  .room(0.95).gain(0.08)
+
+// THREAT
+$: note("[d2 eb2 d2 ab1]*2")
+  .s("sawtooth").lpf(sine.range(80,900).slow(8)).lpq(7)
+  .decay(0.15).sustain(0.1).room(0.4)
+  .gain(sine.range(0,0.23).slow(16))._pianoroll()

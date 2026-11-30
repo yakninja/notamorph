@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Run release checks on macOS. Use --plan to preview the selected operations.
+
+Local tool paths, SSH destinations and audio routes belong in .artifacts/acceptance-tools.json.
+Each execution keeps its logs, measurements and package identity in .artifacts/acceptance/.
+"""
+import argparse
+import base64
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from tempfile import mkdtemp
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "tests/WebIntegration"
+NATIVE = ROOT / "tests/NativeIntegration"
+CONFIG = ROOT / ".artifacts/acceptance-tools.json"
+GROUPS = ("verify", "mac", "device", "windows", "linux", "listen", "safari", "chrome", "edge", "firefox", "hour")
+BROWSER_CHECKS = {
+    "all": ("stability", "pcm", "replay", "latency"),
+    "matrix": ("stability", "pcm"),
+    "adaptive": ("replay", "latency"),
+    "stability": ("stability",),
+    "pcm": ("pcm",),
+    "replay": ("replay",),
+    "latency": ("latency",),
+}
+DEFAULTS = {
+    "python": sys.executable,
+    "unity": os.environ.get("UNITY_EDITOR", "Unity"),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--run", action="store_true", help="execute the displayed checks")
+    mode.add_argument("--plan", action="store_true", help="display the plan (default)")
+    parser.add_argument("--only", nargs="+", choices=GROUPS, help="run selected checks and their prerequisites")
+    parser.add_argument("--web-check", choices=BROWSER_CHECKS,
+                        default="all", help="restrict browser checks, e.g. a short latency retest")
+    parser.add_argument("--candidate", action="store_true",
+                        help="use the existing archive in .artifacts for this package version")
+    parser.add_argument("--fps", choices=(30, 60), type=int,
+                        help="test one frame rate with --web-check latency")
+    args = parser.parse_args()
+    if args.fps and args.web_check != "latency":
+        parser.error("--fps is available for a latency-only run")
+    selected = tuple(group for group in GROUPS if not args.only or group in args.only)
+    checks = set(BROWSER_CHECKS[args.web_check])
+    cfg = dict(DEFAULTS)
+    if CONFIG.exists():
+        cfg.update(json.loads(CONFIG.read_text()))
+    for key in ("windows_host", "linux_host"):
+        if key in cfg and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9.@_-]*", cfg[key]):
+            parser.error(f"Invalid SSH destination in {key}")
+
+    def configured(key):
+        if not cfg.get(key):
+            raise ValueError(f"Set {key} in {CONFIG} for this workstation.")
+        return cfg[key]
+    print("Selected checks:", ", ".join(selected), flush=True)
+    if not args.only and args.web_check == "all":
+        print("Allow about two hours for the full sequence.", flush=True)
+    if args.web_check != "all":
+        print("Browser checks:", args.web_check, flush=True)
+    if args.fps:
+        print("Target FPS:", args.fps, flush=True)
+    notices = {
+        "mac": "Opens the Unity Editor for the keyboard test and exercises Mono and IL2CPP.",
+        "device": f"Switches {cfg.get('source', '[source]')} to {cfg.get('destination', '[destination]')} once, then restores it. Other apps follow the output.",
+        "windows": f"Copies the Windows player to {cfg.get('windows_host', '[windows_host]')} and runs its standalone audio test.",
+        "linux": f"Copies the Linux player to {cfg.get('linux_host', '[linux_host]')} and starts a private Docker PulseAudio sink.",
+        "safari": ("Keep the dedicated Safari window visible on one monitor for its ten-minute interval. Start and end are printed."
+                   if "stability" in checks else "Opens muted Safari automation for the selected browser checks."),
+        "listen": "Opens an audible Safari tab. Press Play and record what you heard at the end of the excerpt.",
+        "hour": "Runs a muted headless Chrome stress test for one hour.",
+    }
+    for group in GROUPS:
+        if group in selected and group in notices:
+            print(" •", notices[group], flush=True)
+    if not args.run:
+        print("Use --run to execute this plan.")
+        return 0
+
+    os.chdir(ROOT)
+    base = ROOT / ".artifacts/acceptance"
+    base.mkdir(parents=True, exist_ok=True)
+    # Hold the lock until main returns. Simultaneous runs would compete for
+    # the default audio route, Safari session and frame-time measurements.
+    lock = (base / "active.lock").open("a+")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.seek(0)
+        print("Another acceptance run is active:", lock.read().strip(), file=sys.stderr)
+        return 2
+    run = Path(mkdtemp(prefix=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-"), dir=base))
+    lock.seek(0)
+    lock.truncate()
+    lock.write(str(run))
+    lock.flush()
+    print("Evidence:", run, flush=True)
+    env = dict(os.environ)
+    env.pop("PYTHONOPTIMIZE", None)  # Several acceptance gates use Python assertions.
+    if cfg.get("dotnet"):
+        env["PATH"] = str(Path(cfg["dotnet"]).parent) + os.pathsep + env["PATH"]
+    for setting in ("DOTNET_CLI_HOME", "NUGET_PACKAGES"):
+        if cfg.get(setting):
+            env[setting] = cfg[setting]
+    env["PYTHONUNBUFFERED"] = "1"
+    python, unity = cfg["python"], cfg["unity"]
+    manifest = json.loads((ROOT / "integrations/unity/package.json").read_text())
+    package = run / f"{manifest['name']}-{manifest['version']}.tgz"
+    native = run / "native"
+    player_host = run / "web-player"
+    bench_host = run / "web-benchmark"
+    player_build = player_host / "Builds/Web"
+    bench_build = bench_host / "Builds/Web"
+    reference = WEB / "LiveReference/bin/Release/net10.0/LiveReference.dll"
+    cli = ROOT / "src/Notamorph.Cli/bin/Release/net10.0/Notamorph.Cli.dll"
+    report = {"status": "running", "selected": list(selected), "web_checks": args.web_check, "stages": {}}
+    stages = report["stages"]
+
+    def save():
+        tmp = run / "report.tmp"
+        tmp.write_text(json.dumps(report, indent=2) + "\n")
+        tmp.replace(run / "report.json")
+
+    def command(log, *argv, stdin=None):
+        with subprocess.Popen(list(map(str, argv)), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              stdin=stdin or subprocess.DEVNULL, text=True, errors="replace") as proc:
+            for line in proc.stdout:
+                log.write(line)
+                log.flush()
+                if not line.startswith("127.0.0.1 ") and len(line) < 350:
+                    print(line.rstrip(), flush=True)
+            if proc.wait():
+                raise subprocess.CalledProcessError(proc.returncode, str(argv[0]))
+
+    def stage(name, task, needs=()):
+        blocked = [n for n in needs if stages[n]["status"] != "passed"]
+        stages[name] = {"status": "blocked" if blocked else "running"}
+        save()
+        if blocked:
+            stages[name]["requires"] = blocked
+        else:
+            print(f"\nStarting {name}", flush=True)
+            try:
+                with (run / (name + ".log")).open("w") as log:
+                    task(log)
+                stages[name]["status"] = "passed"
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                pending = name == "listen" and getattr(error, "returncode", None) == 3
+                stages[name].update(status="pending" if pending else "failed", detail=str(error))
+            except KeyboardInterrupt:
+                stages[name]["status"] = "interrupted"
+                report["status"] = "interrupted"
+                save()
+                raise
+        print(name, stages[name]["status"], flush=True)
+        save()
+
+    def packaging(log):
+        if args.candidate:
+            shutil.copyfile(ROOT / ".artifacts" / package.name, package)
+        else:
+            command(log, python, "scripts/pack-unity.py", "--output", run)
+        command(log, python, "scripts/check-package.py", package)
+        report["package_sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
+
+    def verify(log):
+        command(log, "dotnet", "test", "Notamorph.sln", "-c", "Release")
+        command(log, "node", "--test", WEB / "pcm-queue.test.mjs")
+        command(log, "dotnet", "build", "src/Notamorph.Cli", "-c", "Release")
+        command(log, python, "tests/Compatibility.Tests/check-cli.py", cli)
+        command(log, "dotnet", cli, "render", "examples/tooling/night-drive.nota", "--duration", "8",
+                "--output", run / "night-drive.wav")
+
+    def native_step(log, *steps, window=False):
+        command(log, python, NATIVE / "check-native.py", package, native, "--editor", unity,
+                "--steps", *steps, *(["--window"] if window else []))
+
+    def device(log):
+        sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
+        utility = run / "device-route"
+        command(log, "xcrun", "--sdk", "macosx", "clang", "-isysroot", sdk, "-fobjc-arc", "-framework",
+                "Foundation", "-framework", "CoreAudio", NATIVE / "device-route.m", "-o", utility)
+        binaries = list((native / "Builds/Mono2x/NativeSmoke.app/Contents/MacOS").iterdir())
+        if len(binaries) != 1:
+            raise RuntimeError("Expected one standalone executable.")
+        command(log, python, NATIVE / "check-device.py", utility, binaries[0], run / "physical.log",
+                "--expected-source", configured("source"), "--destination", configured("destination"))
+
+    def remote(log, platform):
+        host = configured(platform + "_host")
+        ssh_options = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
+        directory = native / "Builds" / platform.title()
+        if platform == "linux":
+            archive = shutil.make_archive(str(run / "linux-player"), "gztar", directory)
+            script = (NATIVE / "linux-release.sh").read_text()
+            with open(archive, "rb") as stream:
+                command(log, "ssh", *ssh_options, host, "sh -c " + shlex.quote(script), stdin=stream)
+        else:
+            run_id = "notamorph-" + uuid.uuid4().hex
+            archive = shutil.make_archive(str(run / "windows-player"), "zip", directory)
+            command(log, "scp", *ssh_options, archive, f"{host}:{run_id}.zip")
+            script = "$runId = '" + run_id + "'\n" + (NATIVE / "windows-release.ps1").read_text()
+            encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+            command(log, "ssh", *ssh_options, host, "powershell.exe -NoProfile -NonInteractive -EncodedCommand " + encoded)
+
+    def references(log):
+        command(log, "dotnet", "build", WEB / "LiveReference", "-c", "Release")
+        command(log, "dotnet", "build", "src/Notamorph.Cli", "-c", "Release")
+        for rate, filename in [(48000, "the-unseen.wav"), (44100, "the-unseen-44100.wav")]:
+            command(log, "dotnet", cli, "render", "examples/suspense/the-unseen.nota", "--duration",
+                    "53.333333333333", "--sample-rate", rate, "--output", run / filename)
+
+    def browser_options(browser):
+        options = []
+        for key in ("binary", "driver"):
+            value = cfg.get(browser + "_" + key)
+            if value:
+                options.extend(["--" + key, value])
+        return options
+
+    stage("package", packaging)
+    if "verify" in selected:
+        stage("verify", verify)
+    native_groups = {"mac", "device", "linux", "windows"}.intersection(selected)
+    if native_groups:
+        stage("editor", lambda log: native_step(log, "editor", window="mac" in selected), ["package"])
+        if native_groups.intersection(("mac", "device")):
+            stage("mono", lambda log: native_step(log, "mono"), ["editor"])
+        if "device" in selected:
+            stage("physical-switch", device, ["mono"])
+        if "mac" in selected:
+            stage("il2cpp", lambda log: native_step(log, "il2cpp"), ["editor"])
+        for target in ("windows", "linux"):
+            if target in selected:
+                stage(target+"-build", lambda log: native_step(log, target+"-build"), ["editor"])
+                stage(target, lambda log: remote(log, target), [target+"-build"])
+    browsers = [b for b in ("safari", "chrome", "edge", "firefox") if b in selected]
+    if "listen" in selected or (browsers and checks.intersection(("stability", "pcm"))):
+        stage("web-player", lambda log: command(log, python, WEB / "build-core-host.py", package,
+                                                player_host, "--editor", unity), ["package"])
+    if "hour" in selected or (browsers and checks.intersection(("replay", "latency"))):
+        stage("web-benchmark", lambda log: command(log, python, WEB / "build-core-host.py", package,
+              bench_host, "--editor", unity, "--benchmark"), ["package"])
+    if browsers and checks.intersection(("pcm", "replay")):
+        stage("references", references)
+    if "listen" in selected:
+        stage("listen", lambda log: command(log, python, WEB / "listen-release.py", player_build), ["web-player"])
+    for browser in browsers:
+        options = browser_options(browser)
+        if browser == "safari":
+            print("Safari checks are starting. Leave the dedicated test window visible until the completion message.", flush=True)
+        matrix = [python, WEB / "release-matrix.py", browser, player_build, run, run / browser, *options]
+        if "stability" in checks:
+            stage(browser+"-stability", lambda log: command(log, *matrix, "--checks", "stability",
+                  "--position-seconds", 30), ["web-player"])
+        if "pcm" in checks:
+            for rate in (44100, 48000):
+                stage(f"{browser}-pcm-{rate}", lambda log: command(log, *matrix, "--checks", "pcm",
+                      "--rates", rate), ["web-player", "references"])
+        if "replay" in checks:
+            stage(browser+"-replay", lambda log: command(log, python, WEB / "check-adaptive.py", bench_build,
+                  reference, "--browser", browser, "--only", "replay", *options), ["web-benchmark", "references"])
+        if "latency" in checks:
+            for fps in [args.fps] if args.fps else (30, 60):
+                stage(f"{browser}-latency-{fps}", lambda log: command(log, python, WEB / "check-adaptive.py",
+                      bench_build, "--browser", browser, "--only", "latency", "--fps", fps, *options), ["web-benchmark"])
+        if browser == "safari":
+            print("Safari automation finished. You can move or hide the window.", flush=True)
+    if "hour" in selected:
+        stage("hour", lambda log: command(log, python, "benchmarks/stress.py", bench_build, run / "hour",
+                                          "--browser", "chrome", *browser_options("chrome")), ["web-benchmark"])
+    complete = all(value["status"] == "passed" for value in stages.values())
+    report["status"] = "passed" if complete else "incomplete"
+    save()
+    for name, result in stages.items():
+        print(f"  {name:<22} {result['status']}")
+    print("Report:", run / "report.json", flush=True)
+    return 0 if complete else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

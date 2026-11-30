@@ -1,0 +1,16 @@
+/unity-host/Library/
+/unity-host/Logs/
+/unity-host/Temp/
+/unity-host/UserSettings/
+/unity-host/obj/
+/unity-host/Builds/
+/unity-host/*.csproj
+/unity-host/*.sln*
+/unity-host/MemoryCaptures/
+/tests/WebIntegration/__pycache__/
+/.artifacts/
+/artifacts/
+/src/**/bin/
+/src/**/obj/
+/tests/**/bin/
+/tests/**/obj/

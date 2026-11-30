@@ -1,0 +1,8 @@
+{
+  "name": "com.notamorph.audio",
+  "version": "0.1.0-preview.6",
+  "displayName": "Notamorph",
+  "description": "Compile text scores and play synthesized stereo audio in Unity Web games, the Editor and native players.",
+  "unity": "6000.6",
+  "license": "MIT"
+}

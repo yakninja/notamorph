@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adaptive score · Notamorph</title>
+<style>
+:root{color-scheme:dark;font:1rem/1.5 system-ui;color:#ecf1ec;background:#10262c}
+main{max-width:52rem;margin:3rem auto;padding:0 1.2rem}h1{font:normal 2.7rem Georgia,serif;margin:0}
+label{display:inline-block;margin:.4em .65em .4em 0} select,button,input,textarea{font:inherit}
+button,select{padding:.35em .65em}textarea{width:100%;box-sizing:border-box;font:0.87rem/1.45 monospace;padding:.7em}
+output{color:#b0d7ca}#result{display:block;min-height:1.5em}canvas{width:1px;height:1px;position:absolute}
+</style>
+<main>
+<h1>Adaptive score</h1>
+<p><label>Score <select id="preset"><option value="adaptive-the-unseen">The Unseen · Adaptive</option><option value="the-unseen">The Unseen</option><option value="undertow">Undertow</option></select></label>
+<button id="play" disabled>Play</button> <button id="pause" disabled>Pause</button> <button id="resume" disabled>Resume</button> <button id="stop" disabled>Stop</button></p>
+<p><label>Danger <input id="danger" type="range" min="0" max="1" step="0.01" value="0"> <output id="level">0.00</output></label>
+<label>BPM <input id="bpm" type="number" min="1" max="480" value="72" style="width:4em"></label><button id="tempo" disabled>Set tempo</button></p>
+<p><label>Track <input id="track" value="drone" size="12"></label>
+<button id="mute" disabled>Mute</button> <button id="unmute" disabled>Unmute</button>
+<button id="solo" disabled>Solo</button> <button id="clear" disabled>Clear solo</button></p>
+<label for="source">Score source</label><textarea id="source" rows="12" spellcheck="false"></textarea>
+<label>Apply changes <select id="mode"><option>NextCycle</option><option>Immediate</option><option>NextBeat</option><option>NextBar</option></select></label>
+<button id="apply" disabled>Apply score</button>
+<p><output id="state">Loading player…</output><output id="result" role="status"></output></p>
+</main><canvas id="canvas" width="1" height="1" aria-hidden="true"></canvas>
+<script src="Build/Web.loader.js"></script>
+<script>
+const el = id => document.getElementById(id);
+let unity, active = false, loading = 0;
+function command(method, value) { if (unity) unity.SendMessage("AdaptiveDemo", method, value); }
+function controls() {
+    el("play").disabled = !unity || active || !el("source").value;
+    for (const id of ["pause","resume","stop","tempo","mute","unmute","solo","clear","apply"]) el(id).disabled = !active;
+}
+async function loadScore() {
+    const request = ++loading;
+    try {
+        const response = await fetch("scores/" + el("preset").value + ".nota");
+        if (!response.ok) throw Error("Could not load the score.");
+        const text = await response.text();
+        if (request === loading) { el("source").value = text; controls(); }
+    } catch (error) { el("result").value = String(error); }
+}
+window.notamorphState = (state, audible, rendered, cycle, renderCycle, bpm, underruns) => {
+    el("state").value = state + " · audible cycle " + cycle.toFixed(3) + " · render cycle " + renderCycle.toFixed(3) + " · " + bpm.toFixed(1) + " BPM · underruns " + underruns;
+    if (state === "Finished" || state.includes("failed") || state.includes("rejected")) { active = false; controls(); }
+    window.dispatchEvent(new CustomEvent("score-state",{detail:{state,audible,rendered,cycle,renderCycle,bpm,underruns}}));
+};
+window.notamorphResult = (name,frame,error) => {
+    el("result").value = error || (name + " · effective frame " + frame);
+    if (!error && (name === "Play" || name === "Stop")) { active = name === "Play"; controls(); }
+    window.dispatchEvent(new CustomEvent("score-command",{detail:{name,frame,error}}));
+};
+el("preset").onchange = loadScore; el("source").oninput = controls;
+el("play").onclick = () => { command("Danger",el("danger").value); command("PlaySource",el("source").value); };
+el("apply").onclick = () => { command("Quantize",el("mode").value); command("ApplySource",el("source").value); };
+el("danger").oninput = () => { el("level").value = Number(el("danger").value).toFixed(2); command("Danger",el("danger").value); };
+el("tempo").onclick = () => command("Tempo",el("bpm").value);
+for (const [id,method] of Object.entries({pause:"PauseMusic",resume:"ResumeMusic",stop:"StopMusic",clear:"ClearSoloTrack"}))
+    el(id).onclick = () => command(method);
+for (const [id,method] of Object.entries({mute:"MuteTrack",unmute:"UnmuteTrack",solo:"SoloTrack"}))
+    el(id).onclick = () => command(method,el("track").value);
+loadScore();
+createUnityInstance(el("canvas"),{dataUrl:"Build/Web.data",frameworkUrl:"Build/Web.framework.js",codeUrl:"Build/Web.wasm",streamingAssetsUrl:"StreamingAssets",
+companyName:"Notamorph",productName:"Notamorph",productVersion:"0.1"}).then(player => {unity=player;controls();}).catch(error => {el("result").value=String(error);});
+</script></html>

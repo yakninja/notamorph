@@ -1,0 +1,6 @@
+{
+  "name": "Notamorph.Unity",
+  "rootNamespace": "Notamorph.Unity",
+  "overrideReferences": true,
+  "precompiledReferences": ["Notamorph.Core.dll", "Notamorph.Patterns.dll", "Notamorph.Language.dll", "Notamorph.Dsp.dll", "Notamorph.Samples.dll", "Notamorph.Runtime.dll"]
+}

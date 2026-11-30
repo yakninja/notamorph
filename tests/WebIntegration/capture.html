@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Notamorph stereo capture</title>
+<h1>Web audio calibration</h1>
+<p>Capture the Unity tab's final stereo mix. Save a WAV for each probe.</p>
+<button id="arm" disabled>Enable audio and arm recorder</button>
+<label>Transport <select id="transport"><option value="pcm">AudioWorklet</option><option value="clip">Unity clips</option></select></label>
+<label>Source rate <select id="rate"><option value="48000">48000</option><option value="44100">44100</option></select></label>
+<select id="mode"><option value="control">control</option><option value="single">single</option><option value="baseline">baseline</option><option value="short">short</option><option value="run">10-minute run</option>
+<option value="gain30">Gain changes, 30 FPS</option><option value="gain60">Gain changes, 60 FPS</option>
+<option value="pause">Pause and resume</option><option value="stall">400 ms stall</option>
+<option value="hide">Hide and restore</option></select>
+<button id="record" disabled>Record probe</button>
+<a id="save" hidden>Save WAV</a>
+<output id="status">Loading Unity…</output>
+<div><canvas id="canvas" width="800" height="480" tabindex="0"></canvas></div>
+<pre id="log"></pre>
+<script src="Build/Web.loader.js"></script>
+<script src="capture.js"></script>
+</html>

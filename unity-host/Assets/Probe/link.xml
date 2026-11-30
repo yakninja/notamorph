@@ -1,0 +1,6 @@
+<linker>
+  <!-- The Unity 6000.6 Web player invokes this callback by name on its first update. -->
+  <assembly fullname="UnityEngine.ContentLoadModule">
+    <type fullname="Unity.Loading.ContentLoadingSystem" preserve="all"/>
+  </assembly>
+</linker>

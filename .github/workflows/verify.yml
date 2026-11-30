@@ -1,0 +1,33 @@
+name: Verify Notamorph
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test shared libraries and audio transport
+        run: |
+          dotnet test Notamorph.sln -c Release
+          node --test tests/WebIntegration/pcm-queue.test.mjs
+      - name: Verify CLI compatibility and offline rendering
+        run: |
+          dotnet build src/Notamorph.Cli -c Release
+          cli=src/Notamorph.Cli/bin/Release/net10.0/Notamorph.Cli.dll
+          python3 tests/Compatibility.Tests/check-cli.py "$cli"
+          dotnet "$cli" render examples/tooling/night-drive.nota --duration 8 --output "$RUNNER_TEMP/night-drive.wav"
+      - name: Build and inspect the Unity package
+        run: |
+          python3 scripts/pack-unity.py --output "$RUNNER_TEMP/upm"
+          python3 scripts/check-package.py "$RUNNER_TEMP"/upm/com.notamorph.audio-*.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notamorph-upm
+          path: ${{ runner.temp }}/upm/com.notamorph.audio-*.tgz
