@@ -4,5 +4,12 @@
   "displayName": "Notamorph",
   "description": "Compile text scores and play synthesized stereo audio in Unity Web games, the Editor and native players.",
   "unity": "6000.6",
-  "license": "MIT"
+  "license": "MIT",
+  "samples": [
+    {
+      "displayName": "Astral Temple",
+      "description": "A looping Goa trance score for the Notamorph player.",
+      "path": "Samples~/Astral Temple"
+    }
+  ]
 }

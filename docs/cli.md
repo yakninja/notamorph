@@ -24,4 +24,6 @@ The JSON lists events overlapping the selected interval. Times are fractions of 
 dotnet run -c Release --project src/Notamorph.Cli -- render examples/suspense/the-unseen.nota --duration 54 --sample-rate 48000 --output the-unseen.wav
 ```
 
+To export a stem, add `--solo TRACK` to the render command. For example, `--solo '#6'` isolates the acid sequence in Astral Temple. Anonymous tracks are numbered from one in score order.
+
 Output is a stereo Float32 WAV. Choose 44,100 or 48,000 Hz with `--sample-rate`. The defaults are eight seconds and 48,000 Hz. Include enough time for the releases and echoes you want to hear. To use your own sample, add `--sample tap=./tap.wav` for a score that calls `s("tap")`. You can supply `--sample` more than once. [Sample playback and effects](dsp.md)

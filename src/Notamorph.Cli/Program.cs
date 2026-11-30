@@ -12,7 +12,7 @@ using System.Text.Json;
 
 if (args.Length < 2 || args[0] is not ("render" or "events" or "validate") || args.Length % 2 != 0)
 {
-    Console.Error.WriteLine("Usage: validate SCORE | events SCORE [--from CYCLE] [--cycles LENGTH] [--seed INTEGER] | render SCORE --output FILE [--duration SECONDS] [--sample-rate 44100|48000] [--seed INTEGER] [--sample NAME=WAV]");
+    Console.Error.WriteLine("Usage: validate SCORE | events SCORE [--from CYCLE] [--cycles LENGTH] [--seed INTEGER] | render SCORE --output FILE [--duration SECONDS] [--sample-rate 44100|48000] [--seed INTEGER] [--sample NAME=WAV] [--solo TRACK]");
     return 2;
 }
 
@@ -44,7 +44,7 @@ try
         })));
         return 0;
     }
-    string? output = null;
+    string? output = null, solo = null;
     int rate = 48000, seed = 0;
     decimal duration = 8;
     var samples = new Dictionary<string, WaveSample>(StringComparer.Ordinal);
@@ -58,6 +58,7 @@ try
                 if (split <= 0 || split == value.Length - 1) throw new ArgumentException("Expected --sample NAME=WAV.");
                 samples.Add(value.Substring(0, split), WaveSample.Decode(File.ReadAllBytes(value.Substring(split + 1))));
                 break;
+            case "--solo": solo = value; break;
             case "--output": output = value; break;
             case "--duration": duration = decimal.Parse(value, CultureInfo.InvariantCulture); break;
             case "--sample-rate": rate = int.Parse(value, CultureInfo.InvariantCulture); break;
@@ -70,6 +71,11 @@ try
     var score = ScoreCompiler.Compile(File.ReadAllText(args[1]));
     int frames = checked((int)decimal.Ceiling(duration * rate));
     var renderer = new ScoreRenderer(score, rate, frames, samples, seed);
+    if (solo != null)
+    {
+        if (!score.Tracks.Any(track => track.Id == solo)) throw new ArgumentException($"Unknown solo track '{solo}'.");
+        renderer.Solo(solo);
+    }
     uint bytes = checked((uint)frames * 8);
     uint riffSize = checked(bytes + 48);
     string temporary = Path.GetFullPath(output) + "." + Guid.NewGuid().ToString("N") + ".tmp";

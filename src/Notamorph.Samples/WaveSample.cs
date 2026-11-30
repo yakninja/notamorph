@@ -12,7 +12,7 @@ public sealed class WaveSample
     public int Channels { get; }
     public int Frames => pcm.Length / Channels;
 
-    private WaveSample(float[] pcm, int rate, int channels)
+    internal WaveSample(float[] pcm, int rate, int channels)
     {
         this.pcm = pcm; Rate = rate; Channels = channels;
     }
@@ -70,6 +70,15 @@ public sealed class WaveSample
 
     private static string Tag(ReadOnlySpan<byte> data) =>
         System.Text.Encoding.ASCII.GetString(data.Slice(0, 4));
+
+    /// <summary>Read one source frame with no interpolation. Out-of-range frames are silent.</summary>
+    public void ReadFrame(int frame, out double left, out double right)
+    {
+        if ((uint)frame >= (uint)Frames) { left = right = 0; return; }
+        int index = frame * Channels;
+        left = pcm[index];
+        right = Channels == 1 ? left : pcm[index + 1];
+    }
 
     public void Read(double position, out double left, out double right)
     {

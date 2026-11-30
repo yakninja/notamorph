@@ -60,6 +60,7 @@ if has_dsp:
     shutil.copy2(ROOT / "examples/dsp/undertow.nota", host / "Assets/undertow.txt")
     shutil.copy2(ROOT / "examples/suspense/the-unseen.nota", host / "Assets/the-unseen.txt")
 if has_tooling:
+    shutil.copy2(ROOT / "examples/goa-trance/astral-temple.nota", host / "Assets/astral-temple.txt")
     shutil.copy2(ROOT / "examples/tooling/night-drive.nota", host / "Assets/night-drive.txt")
 if has_live:
     shutil.copy2(Path(__file__).with_name("AdaptiveDemo.cs"), host / "Assets")
@@ -87,6 +88,6 @@ if has_live:
     shutil.copy2(Path(__file__).with_name("adaptive.html"), web)
     scores = web / "scores"
     scores.mkdir(exist_ok=True)
-    for path in ("suspense/adaptive-the-unseen.nota", "suspense/the-unseen.nota", "dsp/undertow.nota"):
+    for path in ("suspense/adaptive-the-unseen.nota", "suspense/the-unseen.nota", "dsp/undertow.nota", "goa-trance/astral-temple.nota"):
         shutil.copy2(ROOT / "examples" / path, scores)
 print(host / "Builds/Web")

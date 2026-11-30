@@ -22,6 +22,7 @@ parser.add_argument("player", type=Path)
 parser.add_argument("reference", type=Path, nargs="?", help="Built LiveReference.dll for replay")
 parser.add_argument("--dotnet", default="dotnet")
 parser.add_argument("--browser",choices=["firefox","chrome","edge","safari"],default="firefox")
+parser.add_argument("--piece", choices=["the-unseen", "astral-temple"], default="the-unseen")
 parser.add_argument("--binary")
 parser.add_argument("--driver")
 parser.add_argument("--fps",type=int,choices=[30,60],nargs="+",help="Target frame rates in a benchmark host")
@@ -59,7 +60,12 @@ def run(browser, server, latency, fps=None):
         js("""window.releaseTicks=[];
             window.releaseFrame=()=>releaseTicks.push(performance.now());
             command('FrameRate',arguments[0]);""",pacing)
+        wait.until(lambda _: js("return releaseTicks.length >= arguments[0]", fps))
     reference = js("return el('source').value")
+    astral = args.piece == "astral-temple" and not latency
+    if astral:
+        reference = (args.player / "scores/astral-temple.nota").read_text()
+        js("el('source').value=arguments[0]", reference)
     edits = []
     if latency:
         source = "setcpm(1)\na: s('sine').freq(233).pan(0).attack(0).gain(param('danger',0).range(0.25,0.5))"
@@ -120,11 +126,16 @@ def run(browser, server, latency, fps=None):
         hidden = js("return audit.hiddenFrame")
         assert hidden is not None and hidden > pause, "Missing hidden-page transport boundary."
         cursor(hidden + 8000)
-        remember(action("el('bpm').value=96; el('tempo').click()"), 96)
-        for control, track in [("mute","texture"), ("unmute","texture"), ("solo","drone"), ("clear","drone")]:
+        bpm = 180 if astral else 96
+        remember(action("el('bpm').value=arguments[0]; el('tempo').click()", bpm), bpm)
+        percussion, bass = ("#3", "#2") if astral else ("texture", "drone")
+        for control, track in [("mute",percussion), ("unmute",percussion), ("solo",bass), ("clear",bass)]:
             cursor(edits[-1]["issued"] + 6000)
             remember(action("el('track').value=arguments[0]; el(arguments[1]).click()", track, control),track)
         score = "setbpm(96)\ndrone: note('a2*4').s('triangle').gain(0.12).room(0.4)"
+        if astral:
+            score = (reference.replace("Techno909", "Uzu").replace(".gain(0.65)", ".gain(0.4)")
+                     .replace(".lpf(320)", ".lpf(680)").replace("<0 0 1 1>/8", "1"))
         # Both sends occur during the same JS turn, before Unity can commit another block.
         result = action("el('danger').dispatchEvent(new Event('input')); el('mode').value='NextBeat'; el('source').value=arguments[0]; el('apply').click()", score)
         issued = js("return audit.actions.at(-2).frame")

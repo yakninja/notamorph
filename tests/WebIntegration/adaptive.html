@@ -11,7 +11,7 @@ output{color:#b0d7ca}#result{display:block;min-height:1.5em}canvas{width:1px;hei
 </style>
 <main>
 <h1>Adaptive score</h1>
-<p><label>Score <select id="preset"><option value="adaptive-the-unseen">The Unseen · Adaptive</option><option value="the-unseen">The Unseen</option><option value="undertow">Undertow</option></select></label>
+<p><label>Score <select id="preset"><option value="adaptive-the-unseen" data-bpm="72" data-track="drone">The Unseen · Adaptive</option><option value="the-unseen" data-bpm="72" data-track="#1">The Unseen</option><option value="astral-temple" data-bpm="148" data-track="#1">Astral Temple · Techno909</option><option value="astral-temple-uzu" data-bpm="148" data-track="#1">Astral Temple · Uzu</option><option value="undertow" data-bpm="60" data-track="bass">Undertow</option></select></label>
 <button id="play" disabled>Play</button> <button id="pause" disabled>Pause</button> <button id="resume" disabled>Resume</button> <button id="stop" disabled>Stop</button></p>
 <p><label>Danger <input id="danger" type="range" min="0" max="1" step="0.01" value="0"> <output id="level">0.00</output></label>
 <label>BPM <input id="bpm" type="number" min="1" max="480" value="72" style="width:4em"></label><button id="tempo" disabled>Set tempo</button></p>
@@ -35,10 +35,18 @@ function controls() {
 async function loadScore() {
     const request = ++loading;
     try {
-        const response = await fetch("scores/" + el("preset").value + ".nota");
+        const preset = el("preset").value;
+        const uzu = preset === "astral-temple-uzu";
+        const response = await fetch("scores/" + (uzu ? "astral-temple" : preset) + ".nota");
         if (!response.ok) throw Error("Could not load the score.");
         const text = await response.text();
-        if (request === loading) { el("source").value = text; controls(); }
+        if (request === loading) {
+            el("source").value = uzu ? text.replaceAll('.bank("Techno909")', '.bank("Uzu")') : text;
+            const option = el("preset").selectedOptions[0];
+            el("bpm").value = option.dataset.bpm;
+            el("track").value = option.dataset.track;
+            controls();
+        }
     } catch (error) { el("result").value = String(error); }
 }
 window.notamorphState = (state, audible, rendered, cycle, renderCycle, bpm, underruns) => {

@@ -10,6 +10,7 @@ public static class ScoreDemoBuild
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var demo = new GameObject("ScoreDemo").AddComponent<ScoreDemo>();
+        demo.AstralTemple = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/astral-temple.txt");
         demo.NightDrive = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/night-drive.txt");
         demo.TheUnseen = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/the-unseen.txt");
         demo.Undertow = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/undertow.txt");

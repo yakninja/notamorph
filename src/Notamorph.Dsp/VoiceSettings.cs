@@ -20,7 +20,7 @@ internal sealed class VoiceSettings
     public readonly double Speed, Distortion, Phaser;
     public readonly double? RoomSize;
     public readonly int Begin, End;
-    public readonly bool Loop;
+    public readonly bool Loop, Stereo, DirectSample, DynamicControls, Filtered;
     private double lowCutoff, highCutoff, bandCutoff;
     public readonly double PhaseStep, Attack, Decay, Sustain, Release, GateLevel, Left, Right;
     public Biquad LowPass, HighPass, BandPass;
@@ -52,6 +52,8 @@ internal sealed class VoiceSettings
         string indexed = key + ":" + ((int)index).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (samples != null && (samples.TryGetValue(indexed,out Sample) || (index == 0 && samples.TryGetValue(key,out Sample))))
             Sound = Source.Sample;
+        else if (index == 0 && BuiltInDrums.TryGet(controls.Bank, name, out Sample))
+            Sound = Source.Sample;
         else if (controls.Bank != null || index != 0) throw new NotSupportedException($"Missing sample '{indexed}' on track '{e.TrackId}'.");
         else Sound = name switch
         {
@@ -73,6 +75,8 @@ internal sealed class VoiceSettings
         {
             double first = Math.Clamp(Read("begin",0),0,1), last = Math.Clamp(Read("end",1),0,1);
             if (first >= last) throw new ArgumentException("Sample begin must precede end.");
+            Stereo = Sample.Channels == 2;
+            DirectSample = !Loop && Speed == 1 && Sample.Rate == rate;
             Begin = (int)Math.Floor(first*Sample.Frames);
             End = (int)Math.Ceiling(last*Sample.Frames);
         }
@@ -97,7 +101,7 @@ internal sealed class VoiceSettings
         pan = Math.Clamp(Read("pan", 0.5), 0, 1);
         Left = pan == 1 ? 0 : velocity * gain * Math.Cos(pan * Math.PI / 2);
         Right = velocity * gain * Math.Sin(pan * Math.PI / 2);
-        Attack = Math.Max(0, Read("attack", Sound == Source.Kick || Sound == Source.Hat || Sound == Source.Piano ? 0.001 : 0.005)) * rate;
+        Attack = Math.Max(0, Read("attack", Sound == Source.Kick || Sound == Source.Hat || Sound == Source.Piano || controls.Bank is "Techno909" or "Uzu" ? 0.001 : 0.005)) * rate;
         Decay = Math.Max(0, Read("decay", 0)) * rate;
         Sustain = Math.Clamp(Read("sustain", 1), 0, 1);
         Release = Math.Max(0, Read("release", 0.02)) * rate;
@@ -106,6 +110,10 @@ internal sealed class VoiceSettings
         filterAttack = rate * Math.Max(0,Read("lpa",0.01)); filterDecay = rate * Math.Max(0,Read("lpd",0.1));
         filterSustain = Math.Clamp(Read("lps",0),0,1); filterRelease = rate * Math.Max(0,Read("lpr",0.1));
         baseCutoff = lowCutoff = Read("lpf",filterDepth == 0 ? 0 : 1000);
+        DynamicControls = gainSignal != null || panSignal != null || lowSignal != null ||
+            highSignal != null || bandSignal != null || filterDepth != 0;
+        Filtered = controls.Parameters.ContainsKey("lpf") || controls.Parameters.ContainsKey("hpf") ||
+            controls.Parameters.ContainsKey("bpf") || filterDepth != 0;
         highCutoff = Read("hpf", 0);
         lowQ = Read("lpq", 0.70710678);
         highQ = Read("hpq",0.70710678);
@@ -154,7 +162,7 @@ internal sealed class VoiceSettings
                 int age = frame - Start;
                 double level = age < gate ? FilterHeld(age) : filterRelease == 0 ? 0 :
                     FilterHeld(gate) * Math.Max(0,1-(age-gate)/filterRelease);
-                cutoff *= Math.Pow(2,filterDepth*level);
+                if (level != 0) cutoff *= Math.Pow(2,filterDepth*level);
             }
             if (cutoff != lowCutoff) LowPass = Biquad.Create((int)Rate, lowCutoff = cutoff, lowQ, false);
         }

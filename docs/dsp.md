@@ -42,6 +42,10 @@ Each track sums its voices and feeds its own stereo delay. Wet level and feedbac
 | Piano | 0.25 s | 0.5 | 0.6 |
 | Metallic echo | 0.60 s | 0.7 | 0.75 |
 
+## Drum banks
+
+`s("bd cp hh oh").bank("Techno909")` plays the original swept kick, layered clap and two metallic hats. The engine synthesizes the one-shots once at 48 kHz and shares them across players. Use `.bank("Uzu")` for the same four instruments played from bundled recordings. Both kits work offline and use index zero. Their hats can overlap. Unqualified names such as `s("bd")` select the default instruments. A missing bank entry raises a diagnostic during playback preparation. [Recording credits](../THIRD-PARTY-NOTICES.md)
+
 ## Playing a local WAV
 
 Use `s("tap")` in a score and pass `--sample tap=./tap.wav` to the render command. In Unity, preload bundled bytes before playback with `player.Samples["tap"] = WaveSample.Decode(bytes)`. The standalone `ScoreRenderer` constructor accepts the same dictionary. A supplied name overrides a procedural source of the same name. Decoding supports little-endian mono or stereo 8-, 16-, 24- and 32-bit integer PCM and IEEE Float32 RIFF WAV. Voices read the shared decoded sample at the selected playback speed, using linear interpolation for rate conversion, the score's envelope and filters, and per-channel pan gains. A non-looping voice emits silence outside its selected region. Use `--sample kit/tap:2=./tap.wav` with `s("tap:2").bank("kit")` to select a bank entry. Onsets share the decoded data. Stereo interpolation wraps at the loop seam in either direction.

@@ -46,18 +46,19 @@ public class SuspenseTests
     [InlineData(0, 20160)] // Tension, 0.42 s.
     [InlineData(1, 12000)] // Piano, default 0.25 s.
     [InlineData(2, 28800)] // Metallic echo, 0.60 s.
+    [InlineData(3, 14592)] // Astral Temple, 0.304 s.
     [InlineData(-1, 0)]
     public void ReferenceDelaysHaveIndependentTapIntervalsAndFeedback(int solo, int distance)
     {
         string[] tracks = {
-            "tension: s('tap').delaytime(0.42)", "piano: s('tap')", "metal: s('tap').delaytime(0.6)"
+            "tension: s('tap').delaytime(0.42)", "piano: s('tap')", "metal: s('tap').delaytime(0.6)", "acid: s('tap').delaytime(0.304)"
         };
         string score = string.Join("\n", tracks.Select(t => t + ".pan(0).attack(0).delay(0.5).delayfeedback(0.5).gain(0.25)"));
         var renderer = Renderer(score, Rate * 2);
         if (solo >= 0) renderer.Solo(tracks[solo].Split(':')[0]);
         var pcm = Pull(renderer, 127);
         var expected = new double[Rate * 2];
-        foreach (int interval in solo < 0 ? new[] { 20160, 12000, 28800 } : new[] { distance })
+        foreach (int interval in solo < 0 ? new[] { 20160, 12000, 28800, 14592 } : new[] { distance })
         {
             expected[0] += 0.125;
             double echo = 0.0625;

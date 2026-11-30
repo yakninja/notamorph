@@ -87,6 +87,14 @@ internal sealed class Voice
         return value;
     }
 
+    // Integrated polynomial step correction rounds the two slope discontinuities.
+    private static double Corner(double distance, double step)
+    {
+        if (distance >= step) return 0;
+        double x = 1 - distance / step;
+        return (4.0 / 3) * step * x * x * x;
+    }
+
     private double Sample()
     {
         switch (settings.Sound)
@@ -110,7 +118,9 @@ internal sealed class Voice
                 Advance(settings.PhaseStep);
                 return square;
             case VoiceSettings.Source.Triangle:
-                double triangle = 1 - 4 * Math.Abs(phase / (2 * Math.PI) - 0.5);
+                double position = phase / (2 * Math.PI), width = settings.PhaseStep / (2 * Math.PI);
+                double peakDistance = Math.Abs(position - 0.5);
+                double triangle = 1 - 4 * peakDistance + Corner(0.5 - peakDistance, width) - Corner(peakDistance, width);
                 Advance(settings.PhaseStep);
                 return triangle;
             case VoiceSettings.Source.Kick:
@@ -168,34 +178,53 @@ internal sealed class Voice
 
     public void Mix(ref double left, ref double right)
     {
-        settings.UpdateControls(settings.Start + age, gate, out double leftGain, out double rightGain);
-        double l, r;
+        double leftGain = settings.Left, rightGain = settings.Right;
+        if (settings.DynamicControls)
+            settings.UpdateControls(settings.Start + age, gate, out leftGain, out rightGain);
+        double l, r = 0;
         var wave = settings.Sample;
-        if (wave != null)
+        if (wave == null) l = Sample();
+        else if (settings.DirectSample)
+        {
+            if (age < settings.End - settings.Begin) wave.ReadFrame(settings.Begin + age, out l, out r);
+            else l = 0;
+        }
+        else
         {
             double distance = (double)age * wave.Rate / settings.Rate * settings.Speed;
             double position = (settings.Speed < 0 ? settings.End-1 : settings.Begin) + distance;
-            wave.ReadSegment(position,settings.Begin,settings.End,settings.Loop,out l,out r);
-            r = settings.LowPass.Process(r, ref rightLow1, ref rightLow2);
-            r = settings.HighPass.Process(r, ref rightHigh1, ref rightHigh2);
-            r = settings.BandPass.Process(r,ref rightBand1,ref rightBand2);
+            wave.ReadSegment(position, settings.Begin, settings.End, settings.Loop, out l, out r);
         }
-        else { l = Sample(); r = 0; }
-        l = settings.LowPass.Process(l, ref low1, ref low2);
-        l = settings.HighPass.Process(l, ref high1, ref high2);
-        l = settings.BandPass.Process(l,ref band1,ref band2);
-        if (wave == null) r = l;
+
+        // Mono sources have one signal path until the final pan. Stereo recordings
+        // keep independent filter and phaser histories for their two channels.
+        bool stereo = settings.Stereo;
+        if (settings.Filtered)
+        {
+            l = settings.LowPass.Process(l, ref low1, ref low2);
+            l = settings.HighPass.Process(l, ref high1, ref high2);
+            l = settings.BandPass.Process(l, ref band1, ref band2);
+            if (stereo)
+            {
+                r = settings.LowPass.Process(r, ref rightLow1, ref rightLow2);
+                r = settings.HighPass.Process(r, ref rightHigh1, ref rightHigh2);
+                r = settings.BandPass.Process(r, ref rightBand1, ref rightBand2);
+            }
+        }
         if (settings.Phaser > 0)
         {
             double cutoff = 800 + 650*Math.Sin(2*Math.PI*0.4*age/settings.Rate);
             double k = Math.Tan(Math.PI*cutoff/settings.Rate), a = (k-1)/(k+1);
-            l = Phase(l,0,a); r = Phase(r,4,a);
+            l = Phase(l, 0, a);
+            if (stereo) r = Phase(r, 4, a);
         }
         if (settings.Distortion > 0)
         {
             double drive = 1+12*settings.Distortion;
-            l = Math.Tanh(l*drive); r = Math.Tanh(r*drive);
+            l = Math.Tanh(l*drive);
+            if (stereo) r = Math.Tanh(r*drive);
         }
+        if (!stereo) r = l;
         double level = age < gate ? settings.HeldLevel(age) : release <= 0 ? 0 : gateLevel * (1 - (age - gate) / release);
         age++;
         left += l * level * leftGain;

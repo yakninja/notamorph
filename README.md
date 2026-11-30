@@ -24,10 +24,13 @@ To make the music part of your game, assign the saved composition to a **Notamor
 
 | Score | What you can hear |
 |---|---|
+| [Astral Temple](examples/goa-trance/astral-temple.nota) | A 148 BPM Goa trance loop with rolling bass, resonant acid, and a lead that enters after 16 cycles. |
 | [The Unseen](examples/suspense/the-unseen.nota) | A heartbeat, a sustained drone and delayed piano build a nine-track suspense cue. |
 | [The Unseen · Adaptive](examples/suspense/adaptive-the-unseen.nota) | Set the `danger` parameter between 0 and 1 to swell the drone, brighten the texture and bring in chase hi-hats. |
 | [Undertow](examples/dsp/undertow.nota) | Sine chords and a bass line over filtered noise percussion. |
 | [Night Drive](examples/tooling/night-drive.nota) | A D Dorian square-wave riff with claps and Euclidean percussion. |
+
+In Unity’s Package Manager, open Notamorph’s **Samples** tab and import **Astral Temple**. Paste the imported score into the Notamorph window and press **Play**. To hear the sampled kit, replace the four `.bank("Techno909")` calls with `.bank("Uzu")` and press **Evaluate**.
 
 ## Render a WAV
 

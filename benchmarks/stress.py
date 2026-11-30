@@ -20,6 +20,7 @@ parser.add_argument("output", type=Path)
 parser.add_argument("--seconds", type=int, default=3600)
 parser.add_argument("--profile-only",action="store_true",help="Measure the reference and 64-voice DSP before playback")
 parser.add_argument("--browser",choices=["firefox","chrome","edge"],default="firefox")
+parser.add_argument("--piece", choices=["the-unseen", "astral-temple"], default="the-unseen")
 parser.add_argument("--binary")
 parser.add_argument("--driver")
 args = parser.parse_args()
@@ -39,20 +40,26 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=args.build)) 
         wait.until(lambda _:js("return el('play') && !el('play').disabled"))
         js(MUTE_PAGE)
         js("const s=document.createElement('script');s.textContent=arguments[0];document.head.appendChild(s)",(here/"observe-release.js").read_text())
-        score=(args.build/"scores/the-unseen.nota").read_text()
-        adaptive=(args.build/"scores/adaptive-the-unseen.nota").read_text()
+        score=(args.build/"scores"/(args.piece+".nota")).read_text()
+        astral = args.piece == "astral-temple"
+        adaptive = (score.replace('Techno909', 'Uzu').replace('.lpf(320)', '.lpf(480)')
+                    .replace('.gain(0.65)', '.gain(0.5)').replace('<0 1>/4', '<1 0>/4')
+                    if astral else (args.build/"scores/adaptive-the-unseen.nota").read_text())
+        track = "#2" if astral else "drone"
         chord = "note('[c3,eb3,g3,bb3]').s('sine').attack(0).release(0).gain(0.015)"
         polyphony = "\n".join("track"+str(i)+": "+chord for i in range(16))
         profiles = {}
-        for label,source in (("64 voices across 16 tracks",polyphony),("The Unseen",score)):
+        for label,source in (("64 voices across 16 tracks",polyphony),(args.piece,score)):
             js("resetBlocks();command('ProfileBlocks',arguments[0])",source)
             data = js("return readRelease()")
             profiles[label] = {k:data[k] for k in ("allocationControl","block","blockBytes")}
         (args.output/"profiles.json").write_text(json.dumps(profiles,indent=2)+"\n")
-        for profile in profiles.values():
-            assert profile["allocationControl"]>=4096 and profile["blockBytes"]==0,profile
-            assert profile["block"]["n"]>1000 and profile["block"]["max"]<1000*2048/48000/2,profile
+        def verify_profiles():
+            for profile in profiles.values():
+                assert profile["allocationControl"] >= 4096 and profile["blockBytes"] == 0, profile
+                assert profile["block"]["n"] > 1000 and profile["block"]["max"] < 1000*2048/48000/2, profile
         if args.profile_only:
+            verify_profiles()
             print(json.dumps(profiles),flush=True)
             raise SystemExit(0)
         cadence = []
@@ -104,10 +111,10 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=args.build)) 
             if changed<changes and elapsed>=baseline+(total*2/3)*changed/changes:
                 action("ApplySource",adaptive if changed%2==0 else score)
                 action("Danger",str((changed%11)/10))
-                action("Tempo",str(72+changed%5))
+                action("Tempo",str(148 if astral else 72+changed%5))
                 if changed%10==0:
-                    action("MuteTrack","drone"); action("UnmuteTrack","drone")
-                    action("SoloTrack","drone"); action("ClearSoloTrack")
+                    action("MuteTrack",track); action("UnmuteTrack",track)
+                    action("SoloTrack",track); action("ClearSoloTrack")
                 if changed in (0,changes//2):
                     fps=30 if changed==0 else 60
                     finish_rate()
@@ -154,3 +161,4 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=args.build)) 
             for metric in ("objects","managed"):
                 levels=[median(v[metric] for v in window) for window in (steady[:width],steady[width:2*width],steady[-width:])]
                 assert not levels[0]<levels[1]<levels[2],(metric,levels)
+        verify_profiles()

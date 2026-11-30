@@ -1,6 +1,8 @@
 # Third-party notices
 
-The Notamorph Unity package contains the project's C# libraries, Unity integration and browser audio transport. The included instruments synthesize their sounds. If you add recorded samples to a game, the licenses for those recordings also apply. [Notamorph MIT license](LICENSE)
+The Notamorph Unity package contains the project's C# libraries, Unity integration and browser audio transport. The default instruments and the Techno909 bank synthesize their sounds in C# and are covered by the project MIT license. If you add recorded samples to a game, the licenses for those recordings also apply. [Notamorph MIT license](LICENSE)
+
+The optional `Uzu` bank includes Switch Angel’s synthesized bass drum, clap, closed hat and open hat from TidalCycles’ uzu-drumkit. The upstream files are `bd/10_bd_switchangel.wav`, `cp/10_cp_switchangel.wav`, `hh/10_hh_switchangel.wav` and `oh/10_oh_switchangel.wav`. The bundled files preserve the PCM audio and omit auxiliary WAV metadata. These recordings are distributed under the Unlicense. The Unity package includes the full text in `Uzu-LICENSE.txt`. [Original kit](https://github.com/tidalcycles/uzu-drumkit) · [Recording license](https://github.com/tidalcycles/uzu-drumkit/blob/main/LICENSE)
 
 Unity supplies the engine, runtime and accompanying notices for games built with Unity. The shared libraries target .NET Standard 2.1. [Unity Editor software terms](https://unity.com/legal/editor-terms-of-service/software) · [.NET licensing](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT)
 

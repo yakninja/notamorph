@@ -67,6 +67,14 @@ def main():
         shutil.copytree(TEMPLATE, package)
         (package / "Runtime/Plugins").mkdir(exist_ok=True)
         shutil.copy2(ROOT / "LICENSE", package / "LICENSE.md")
+        shutil.copy2(ROOT / "src/Notamorph.Samples/Uzu/LICENSE.txt", package / "Uzu-LICENSE.txt")
+        shutil.copy2(ROOT / "THIRD-PARTY-NOTICES.md", package / "THIRD-PARTY-NOTICES.md")
+        sample = package / "Samples~/Astral Temple/astral-temple.txt"
+        sample.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "examples/goa-trance/astral-temple.nota", sample)
+        for asset in (sample, package / "Uzu-LICENSE.txt", package / "THIRD-PARTY-NOTICES.md"):
+            guid = uuid.uuid5(uuid.NAMESPACE_URL, f"com.notamorph.audio/{asset.relative_to(package)}").hex
+            asset.with_suffix(asset.suffix + ".meta").write_text(f"fileFormatVersion: 2\nguid: {guid}\n")
         # Ship the exact transport exercised by the standalone Web host.
         plugins = package / "Runtime/Plugins"
         probe = ROOT / "unity-host/Assets"

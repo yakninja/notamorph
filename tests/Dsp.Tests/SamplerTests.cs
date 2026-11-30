@@ -57,6 +57,17 @@ public class SamplerTests
         Assert.Throws<ArgumentException>(()=>new ScoreRenderer(ScoreCompiler.Compile(s+".begin(0.74).end(0.73)"),48000,12,bank));
     }
 
+    [Fact]
+    public void NativeRateOneShotStopsAtTheExclusiveTrimmedEnd()
+    {
+        var bank = new Dictionary<string, WaveSample> { ["tap"] = Wave(16) };
+        const string source = "s('tap').begin(0.25).end(0.75).attack(0).pan(0)";
+        var renderer = new ScoreRenderer(ScoreCompiler.Compile(source), 48000, 4, bank);
+        var stereo = new float[8];
+        renderer.Render(stereo);
+        Assert.Equal(new[] { -0.5f, 0, 0.25f, 0, 0, 0, 0, 0 }, stereo);
+    }
+
     [Theory]
     [InlineData("sd")] [InlineData("oh")] [InlineData("cp")] [InlineData("perc")]
     public void ProceduralPercussionProducesFiniteAudio(string name)

@@ -42,7 +42,7 @@ const ready = arguments[arguments.length - 1];
         originalConnect.call(recorder, target);
         const data = new Float32Array(expected.length + rate * 2 * 5);
         let offset = 0;
-        recorder.port.onmessage = ({data: message}) => {
+        recorder.port.onmessage = async ({data: message}) => {
             if (ArrayBuffer.isView(message)) { data.set(message, offset); offset += message.length; }
             if (message !== "done") return;
             try {
@@ -51,13 +51,22 @@ const ready = arguments[arguments.length - 1];
                 if (a < 0 || b < a || offset !== data.length) throw Error(`Invalid alignment: offline=${a}, browser=${b}, received=${offset}/${data.length}`);
                 const shift = (b - a) * 2;
                 if (shift + expected.length > offset) throw Error("Capture ended early");
-                let maxError = 0;
-                for (let i = 0; i < offset; i++) {
-                    const j = i - shift;
-                    const ref = j >= 0 && j < expected.length ? expected[j] : 0;
-                    maxError = Math.max(maxError, Math.abs(data[i] - ref));
+                let maxError = 0, firstMismatch = -1;
+                // A looping player's next notes legitimately continue beyond an excerpt.
+                const end = window.compareLivePrefix ? shift + expected.length : offset;
+                // Keep the browser delivering audio while the test checks millions of samples.
+                for (let start = 0; start < end; start += 16384) {
+                    const stop = Math.min(start + 16384, end);
+                    for (let i = start; i < stop; i++) {
+                        const j = i - shift;
+                        const ref = j >= 0 && j < expected.length ? expected[j] : 0;
+                        const error = Math.abs(data[i] - ref);
+                        if (error > 2e-6 && firstMismatch === -1) firstMismatch = Math.floor(j / 2);
+                        maxError = Math.max(maxError, error);
+                    }
+                    if (stop < end) await new Promise(resolve => setTimeout(resolve, 0));
                 }
-                if (!(maxError <= 2e-6)) throw Error("Peak absolute PCM error " + maxError);
+                if (!(maxError <= 2e-6)) throw Error(`Peak PCM error ${maxError}, first mismatch at frame ${firstMismatch}, alignment ${shift / 2}`);
                 window.scoreComparison = {frames: expected.length / 2, alignmentFrames: shift / 2, maxError};
             } catch (error) { window.scoreComparison = {error: String(error)}; }
             finally { done(); }

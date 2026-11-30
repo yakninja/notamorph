@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Play Astral Temple with either the procedural Techno909 kit or the bundled Uzu drum recordings. Import the score from the Unity package samples or export individual stems with the CLI’s `--solo` option.
+
 ## 0.1.0-preview.6
 
 - Compose named tracks with mini-notation, scales, Euclidean rhythms and seeded variation.

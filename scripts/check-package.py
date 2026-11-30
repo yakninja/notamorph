@@ -19,6 +19,9 @@ with tarfile.open(archive) as tar:
     assert assemblies == {"Notamorph."+n for n in ("Core","Patterns","Language","Dsp","Samples","Runtime")}, assemblies
     assert manifest == json.loads((root/"integrations/unity/package.json").read_text())
     assert manifest["license"] == "MIT" and read("LICENSE.md") == (root/"LICENSE").read_bytes()
+    assert read("Uzu-LICENSE.txt") == (root/"src/Notamorph.Samples/Uzu/LICENSE.txt").read_bytes()
+    assert read("THIRD-PARTY-NOTICES.md") == (root/"THIRD-PARTY-NOTICES.md").read_bytes()
+    assert read("Samples~/Astral Temple/astral-temple.txt") == (root/"examples/goa-trance/astral-temple.nota").read_bytes()
     guids = set()
     for f in files:
         path = PurePosixPath(f)

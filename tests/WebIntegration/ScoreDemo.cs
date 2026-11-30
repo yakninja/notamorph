@@ -5,7 +5,7 @@ using UnityEngine.Scripting;
 public sealed class ScoreDemo : MonoBehaviour
 {
     WebScorePlayer player;
-    public TextAsset Undertow, TheUnseen, NightDrive;
+    public TextAsset Undertow, TheUnseen, NightDrive, AstralTemple;
     void Awake()
     {
         player = gameObject.AddComponent<WebScorePlayer>();
@@ -32,6 +32,13 @@ public sealed class ScoreDemo : MonoBehaviour
     {
         int rate = int.Parse(sampleRate);
         player.Play(NightDrive.text,rate,8*rate);
+    }
+
+    [Preserve]
+    public void PlayAstralTemple(string sampleRate)
+    {
+        int rate = int.Parse(sampleRate);
+        player.Play(AstralTemple.text, rate, 32 * rate);
     }
 
     [Preserve]

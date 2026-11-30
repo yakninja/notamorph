@@ -48,13 +48,21 @@ def main():
     parser.add_argument("--only", nargs="+", choices=GROUPS, help="run selected checks and their prerequisites")
     parser.add_argument("--web-check", choices=BROWSER_CHECKS,
                         default="all", help="restrict browser checks, e.g. a short latency retest")
-    parser.add_argument("--candidate", action="store_true",
-                        help="use the existing archive in .artifacts for this package version")
+    parser.add_argument("--piece", choices=("the-unseen", "astral-temple"), default="the-unseen",
+                        help="score for browser PCM comparison, stability and extended playback")
+    parser.add_argument("--safari-start-file", type=Path,
+                        help="wait for this file before starting the first Safari stability interval")
+    parser.add_argument("--candidate", nargs="?", const="", metavar="ARCHIVE",
+                        help="test an existing archive; defaults to the current package in .artifacts")
     parser.add_argument("--fps", choices=(30, 60), type=int,
                         help="test one frame rate with --web-check latency")
+    parser.add_argument("--bpm", choices=(148, 180), type=int,
+                        help="test one Astral Temple tempo with --web-check stability")
     args = parser.parse_args()
     if args.fps and args.web_check != "latency":
         parser.error("--fps is available for a latency-only run")
+    if args.bpm and (args.piece != "astral-temple" or args.web_check != "stability"):
+        parser.error("--bpm requires --piece astral-temple and --web-check stability")
     selected = tuple(group for group in GROUPS if not args.only or group in args.only)
     checks = set(BROWSER_CHECKS[args.web_check])
     cfg = dict(DEFAULTS)
@@ -85,6 +93,9 @@ def main():
         "listen": "Opens an audible Safari tab. Press Play and record what you heard at the end of the excerpt.",
         "hour": "Runs a muted headless Chrome stress test for one hour.",
     }
+    if args.piece == "astral-temple" and "stability" in checks:
+        interval = f"One muted ten-minute interval at {args.bpm} BPM." if args.bpm else "Two muted ten-minute intervals at 148 and 180 BPM."
+        notices["safari"] = interval + " Keep the dedicated Safari window visible and stationary."
     for group in GROUPS:
         if group in selected and group in notices:
             print(" •", notices[group], flush=True)
@@ -128,7 +139,7 @@ def main():
     bench_build = bench_host / "Builds/Web"
     reference = WEB / "LiveReference/bin/Release/net10.0/LiveReference.dll"
     cli = ROOT / "src/Notamorph.Cli/bin/Release/net10.0/Notamorph.Cli.dll"
-    report = {"status": "running", "selected": list(selected), "web_checks": args.web_check, "stages": {}}
+    report = {"status": "running", "selected": list(selected), "piece": args.piece, "web_checks": args.web_check, "stages": {}}
     stages = report["stages"]
 
     def save():
@@ -171,8 +182,9 @@ def main():
         save()
 
     def packaging(log):
-        if args.candidate:
-            shutil.copyfile(ROOT / ".artifacts" / package.name, package)
+        if args.candidate is not None:
+            source = Path(args.candidate) if args.candidate else ROOT / ".artifacts" / package.name
+            shutil.copyfile(source, package)
         else:
             command(log, python, "scripts/pack-unity.py", "--output", run)
         command(log, python, "scripts/check-package.py", package)
@@ -221,9 +233,11 @@ def main():
     def references(log):
         command(log, "dotnet", "build", WEB / "LiveReference", "-c", "Release")
         command(log, "dotnet", "build", "src/Notamorph.Cli", "-c", "Release")
-        for rate, filename in [(48000, "the-unseen.wav"), (44100, "the-unseen-44100.wav")]:
-            command(log, "dotnet", cli, "render", "examples/suspense/the-unseen.nota", "--duration",
-                    "53.333333333333", "--sample-rate", rate, "--output", run / filename)
+        astral = args.piece == "astral-temple"
+        source = "examples/goa-trance/astral-temple.nota" if astral else "examples/suspense/the-unseen.nota"
+        for rate, filename in [(48000, args.piece + ".wav"), (44100, args.piece + "-44100.wav")]:
+            command(log, "dotnet", cli, "render", source, "--duration",
+                    "32" if astral else "53.333333333333", "--sample-rate", rate, "--output", run / filename)
 
     def browser_options(browser):
         options = []
@@ -250,31 +264,44 @@ def main():
                 stage(target+"-build", lambda log: native_step(log, target+"-build"), ["editor"])
                 stage(target, lambda log: remote(log, target), [target+"-build"])
     browsers = [b for b in ("safari", "chrome", "edge", "firefox") if b in selected]
-    if "listen" in selected or (browsers and checks.intersection(("stability", "pcm"))):
+    paced = args.piece == "astral-temple" and "stability" in checks
+    if "listen" in selected or (browsers and ("pcm" in checks or ("stability" in checks and not paced))):
         stage("web-player", lambda log: command(log, python, WEB / "build-core-host.py", package,
                                                 player_host, "--editor", unity), ["package"])
-    if "hour" in selected or (browsers and checks.intersection(("replay", "latency"))):
+    if "hour" in selected or (browsers and (paced or checks.intersection(("replay", "latency")))):
         stage("web-benchmark", lambda log: command(log, python, WEB / "build-core-host.py", package,
               bench_host, "--editor", unity, "--benchmark"), ["package"])
-    if browsers and checks.intersection(("pcm", "replay")):
+    live_comparison = paced and args.bpm != 180
+    if browsers and (live_comparison or checks.intersection(("pcm", "replay"))):
         stage("references", references)
     if "listen" in selected:
-        stage("listen", lambda log: command(log, python, WEB / "listen-release.py", player_build), ["web-player"])
+        stage("listen", lambda log: command(log, python, WEB / "listen-release.py", player_build, args.piece), ["web-player"])
     for browser in browsers:
         options = browser_options(browser)
         if browser == "safari":
             print("Safari checks are starting. Leave the dedicated test window visible until the completion message.", flush=True)
-        matrix = [python, WEB / "release-matrix.py", browser, player_build, run, run / browser, *options]
+        matrix = [python, WEB / "release-matrix.py", browser, player_build, run, run / browser, "--piece", args.piece, *options]
         if "stability" in checks:
-            stage(browser+"-stability", lambda log: command(log, *matrix, "--checks", "stability",
-                  "--position-seconds", 30), ["web-player"])
+            tempos = [148, 180] if args.piece == "astral-temple" else [72]
+            if args.bpm:
+                tempos = [args.bpm]
+            stability = [python, WEB / "release-matrix.py", browser, bench_build if paced else player_build,
+                         run, run / browser, "--piece", args.piece, *options]
+            for bpm in tempos:
+                start = (["--start-file", args.safari_start_file] if browser == "safari" and
+                         bpm == tempos[0] and args.safari_start_file else ["--position-seconds", 30])
+                prerequisites = ["web-benchmark" if paced else "web-player"]
+                if live_comparison and bpm == 148:
+                    prerequisites.append("references")
+                stage(f"{browser}-stability-{bpm}", lambda log: command(log, *stability, "--checks", "stability",
+                      "--bpm", bpm, *start), prerequisites)
         if "pcm" in checks:
             for rate in (44100, 48000):
                 stage(f"{browser}-pcm-{rate}", lambda log: command(log, *matrix, "--checks", "pcm",
                       "--rates", rate), ["web-player", "references"])
         if "replay" in checks:
             stage(browser+"-replay", lambda log: command(log, python, WEB / "check-adaptive.py", bench_build,
-                  reference, "--browser", browser, "--only", "replay", *options), ["web-benchmark", "references"])
+                  reference, "--browser", browser, "--piece", args.piece, "--only", "replay", *options), ["web-benchmark", "references"])
         if "latency" in checks:
             for fps in [args.fps] if args.fps else (30, 60):
                 stage(f"{browser}-latency-{fps}", lambda log: command(log, python, WEB / "check-adaptive.py",
@@ -283,7 +310,7 @@ def main():
             print("Safari automation finished. You can move or hide the window.", flush=True)
     if "hour" in selected:
         stage("hour", lambda log: command(log, python, "benchmarks/stress.py", bench_build, run / "hour",
-                                          "--browser", "chrome", *browser_options("chrome")), ["web-benchmark"])
+                                          "--browser", "chrome", "--piece", args.piece, *browser_options("chrome")), ["web-benchmark"])
     complete = all(value["status"] == "passed" for value in stages.values())
     report["status"] = "passed" if complete else "incomplete"
     save()
