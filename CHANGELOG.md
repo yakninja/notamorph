@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-preview.7
 
+- Install Notamorph directly from GitHub using a versioned URL in Unity Package Manager.
 - Play Astral Temple with either the procedural Techno909 kit or the bundled Uzu drum recordings. Import the score from the Unity package samples or export individual stems with the CLI’s `--solo` option.
 
 ## 0.1.0-preview.6

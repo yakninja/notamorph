@@ -6,7 +6,7 @@ Notamorph’s pattern notation is inspired by [Strudel](https://strudel.cc/). It
 
 ## Play your first score in Unity
 
-1. Install the Notamorph `.tgz` in Unity 6.6 through **Window → Package Management → Package Manager → + → Install package from tarball**. If you have the source checkout, the packaging instructions below produce this file.
+1. In Unity 6.6, open **Window → Package Management → Package Manager → + → Install package from Git URL** and paste `https://github.com/yakninja/notamorph.git#upm/v0.1.0-preview.7`.
 2. Open a scene with an **Audio Listener**, enter Play Mode, and open **Window → Audio → Notamorph**.
 3. Paste the following score and press **Play**. Change `c3` to `g3` and press **Evaluate** to hear the bass line change at the next cycle. Press **Save** to keep the composition as a Unity asset.
 
@@ -40,7 +40,7 @@ With the .NET 10 SDK installed, run this from the source checkout. It writes eig
 dotnet run -c Release --project src/Notamorph.Cli -- render examples/dsp/undertow.nota --duration 8 --output undertow.wav
 ```
 
-To install the Unity package from source, run `python3 scripts/pack-unity.py` with Python 3 and the .NET 10 SDK installed. The command prints the path to the tarball. Once packaged, Unity can install it directly.
+To build the Unity package from source, run `python3 scripts/pack-unity.py` with Python 3 and the .NET 10 SDK installed. Install the resulting `.tgz` through **Package Manager → + → Install package from tarball**.
 
 ## Guides
 
