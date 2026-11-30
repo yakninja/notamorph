@@ -1,0 +1,109 @@
+// ASTRAL TEMPLE
+// Old School Goa Trance
+// 148 BPM | E Phrygian Dominant
+
+setcpm(148/4)
+
+// KICK
+$: s("bd*4")
+  .bank("Techno909")
+  .gain(0.95)
+
+// ROLLING BASS
+$: note("[~ e2 e2 e2]*4")
+  .s("sawtooth")
+  .lpf(320)
+  .lpq(3)
+  .lpenv(2)
+  .lpd(0.08)
+  .attack(0.002)
+  .decay(0.09)
+  .sustain(0)
+  .release(0.04)
+  .gain(0.65)
+
+// CLOSED HI-HATS
+$: s("hh*16")
+  .bank("Techno909")
+  .gain("0.12 0.25 0.15 0.35")
+  .hpf(6000)
+  .pan(rand)
+
+// OPEN HI-HATS
+$: s("[~ oh]*4")
+  .bank("Techno909")
+  .gain(0.28)
+  .hpf(4000)
+
+// CLAP
+$: s("~ cp ~ cp")
+  .bank("Techno909")
+  .room(0.25)
+  .gain(0.35)
+
+// ACID SEQUENCE
+$: note("<[e3 f3 e3 gs3 e3 b3 a3 f3] [e3 b3 e4 d4 b3 gs3 f3 e3]>")
+  .fast(2)
+  .s("sawtooth")
+  .lpf(sine.range(350,3200).slow(16))
+  .lpq(9)
+  .lpenv(3)
+  .lpd(0.12)
+  .decay(0.14)
+  .sustain(0.15)
+  .release(0.08)
+  .delay(0.3)
+  .delaytime(0.304)
+  .delayfeedback(0.4)
+  .gain(0.28)
+
+// PSYCHEDELIC ARPEGGIO
+$: note("<[e4 gs4 b4 f5 e5 b4 gs4 f4] [e4 a4 c5 b4 gs4 f4 d5 b4]>")
+  .fast(2)
+  .s("triangle")
+  .attack(0.005)
+  .decay(0.15)
+  .sustain(0.1)
+  .release(0.2)
+  .lpf(sine.range(800,5000).slow(12))
+  .delay(0.4)
+  .delaytime(0.304)
+  .delayfeedback(0.45)
+  .room(0.35)
+  .pan(sine.slow(3))
+  .gain(0.27)
+
+// ASTRAL LEAD
+$: note("<[e5 ~ f5 gs5 ~ b5 a5 gs5] [f5 e5 ~ d5 e5 ~ gs5 b5] [e6 ~ d6 c6 b5 gs5 ~ a5] [gs5 f5 e5 ~ b4 d5 f5 e5]>")
+  .s("sawtooth")
+  .attack(0.02)
+  .release(0.25)
+  .lpf(sine.range(1000,6000).slow(16))
+  .lpq(4)
+  .phaser(0.5)
+  .delay(0.45)
+  .delaytime(0.304)
+  .delayfeedback(0.5)
+  .room(0.5)
+  .gain(0.20)
+  .mask("<0 0 1 1>/8")
+
+// COSMIC PAD
+$: note("<[e3,b3,e4] [f3,a3,c4] [e3,gs3,b3] [d3,f3,a3]>/4")
+  .s("triangle")
+  .attack(0.8)
+  .release(1.5)
+  .lpf(sine.range(500,1800).slow(16))
+  .room(0.8)
+  .gain(0.15)
+
+// PSYCHEDELIC SPACE FX
+$: note("e6 ~ ~ b5 ~ ~ f6 ~")
+  .s("sine")
+  .release(0.4)
+  .delay(0.65)
+  .delayfeedback(0.65)
+  .room(0.9)
+  .pan(sine.slow(2))
+  .gain(0.09)
+  .mask("<0 1>/4")

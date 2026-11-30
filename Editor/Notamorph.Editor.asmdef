@@ -1,0 +1,6 @@
+{
+  "name": "Notamorph.Editor",
+  "rootNamespace": "Notamorph.Editor",
+  "references": ["Notamorph.Unity"],
+  "includePlatforms": ["Editor"]
+}
